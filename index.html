@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>항공기 부품 이름 맞히기</title>
+<style>
+  :root {
+    --navy: #0B2A4A;
+    --gold: #F2A900;
+    --light: #EEF2F7;
+    --text: #222;
+    --gray: #556677;
+    --ok: #1E7F4F;
+    --ok-bg: #E3F4EA;
+    --bad: #B02A2A;
+    --bad-bg: #FBE7E7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "맑은 고딕", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: var(--light);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    background: var(--navy);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header h1 { font-size: 20px; margin: 0; }
+  header .meta { font-size: 15px; color: #C8D8EA; white-space: nowrap; }
+  .progress { height: 6px; background: #1d3f63; }
+  .progress > div { height: 100%; width: 0; background: var(--gold); transition: width .3s; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 40px; }
+
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(11, 42, 74, .08);
+    overflow: hidden;
+  }
+  .photo {
+    background: #0a1a2c;
+    height: 50vh;
+    min-height: 220px;
+    max-height: 560px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .credit { font-size: 12px; color: var(--gray); text-align: right; padding: 6px 14px 0; }
+  .body { padding: 16px 20px 22px; }
+  .question { font-size: 20px; font-weight: bold; color: var(--navy); margin: 4px 0 14px; }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice {
+    font: inherit;
+    font-size: 17px;
+    text-align: left;
+    padding: 14px 16px;
+    border: 2px solid #d5dde8;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    transition: border-color .15s, background .15s;
+  }
+  .choice:hover:not(:disabled) { border-color: var(--navy); background: #f6f9fc; }
+  .choice .num {
+    flex: none;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: #fff;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .choice:disabled { cursor: default; }
+  .choice.correct { border-color: var(--ok); background: var(--ok-bg); }
+  .choice.correct .num { background: var(--ok); }
+  .choice.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .choice.wrong .num { background: var(--bad); }
+
+  .feedback { margin-top: 16px; padding: 14px 16px; border-radius: 10px; font-size: 16px; line-height: 1.55; display: none; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--ok-bg); color: var(--ok); }
+  .feedback.bad { background: var(--bad-bg); color: var(--text); }
+  .feedback b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .feedback.bad b { color: var(--bad); }
+
+  .actions { margin-top: 16px; text-align: right; }
+  .btn {
+    font: inherit;
+    font-size: 17px;
+    font-weight: bold;
+    padding: 12px 26px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--navy);
+    color: #fff;
+    cursor: pointer;
+  }
+  .btn:hover { background: #143c66; }
+  .btn.gold { background: var(--gold); color: var(--navy); }
+  .hidden { display: none !important; }
+
+  .start, .result { padding: 36px 28px; text-align: center; }
+  .start h2, .result h2 { color: var(--navy); font-size: 28px; margin: 0 0 10px; }
+  .start p { font-size: 17px; color: var(--gray); line-height: 1.6; margin: 0 0 24px; }
+  .score { font-size: 64px; font-weight: bold; color: var(--navy); margin: 8px 0; }
+  .score small { font-size: 24px; color: var(--gray); }
+  .grade { font-size: 18px; color: var(--gray); margin-bottom: 22px; }
+  .review { text-align: left; margin: 0 auto 26px; max-width: 620px; }
+  .review h3 { font-size: 17px; color: var(--bad); margin: 0 0 8px; }
+  .review ul { margin: 0; padding: 0; list-style: none; }
+  .review li { display: flex; gap: 12px; align-items: center; padding: 8px; border-bottom: 1px solid #e6ebf2; font-size: 15px; }
+  .review img { width: 84px; height: 56px; object-fit: cover; border-radius: 6px; flex: none; }
+  .review .name { font-weight: bold; color: var(--navy); }
+  .hint { font-size: 13px; color: var(--gray); margin-top: 10px; }
+
+  @media (max-width: 560px) {
+    .choices { grid-template-columns: 1fr; }
+    header h1 { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>✈ 항공기 부품 이름 맞히기</h1>
+  <div class="meta" id="meta"></div>
+</header>
+<div class="progress"><div id="bar"></div></div>
+
+<main>
+  <!-- 시작 화면 -->
+  <section class="card start" id="startView">
+    <h2>항공기 부품 이름 맞히기</h2>
+    <p>사진을 보고 알맞은 이름을 4개 중에서 고르세요.<br>
+       틀리면 정답과 짧은 설명이 나옵니다. 모두 <span id="total"></span>문제입니다.</p>
+    <button class="btn gold" id="startBtn">시작하기</button>
+    <div class="hint">키보드 1~4로 고르고, Enter로 다음 문제로 넘어갈 수 있어요.</div>
+  </section>
+
+  <!-- 문제 화면 -->
+  <section class="card hidden" id="quizView">
+    <div class="photo"><img id="photo" alt="항공기 부품 사진"></div>
+    <div class="credit" id="credit"></div>
+    <div class="body">
+      <div class="question">이 사진 속 부품(장소)의 이름은?</div>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="actions"><button class="btn hidden" id="nextBtn">다음 문제 →</button></div>
+    </div>
+  </section>
+
+  <!-- 결과 화면 -->
+  <section class="card result hidden" id="resultView">
+    <h2>결과</h2>
+    <div class="score" id="score"></div>
+    <div class="grade" id="grade"></div>
+    <div class="review hidden" id="review">
+      <h3>다시 보면 좋은 부품</h3>
+      <ul id="reviewList"></ul>
+    </div>
+    <button class="btn gold" id="retryBtn">다시 풀기</button>
+  </section>
+</main>
+
+<script>
+// ===== 문제 데이터 =====
+// 사진을 바꾸거나 추가하려면 아래 목록만 고치면 됩니다.
+// file: 사진 폴더 안 파일 이름 / name: 정답 / desc: 틀렸을 때 보여 줄 한 줄 설명
+// group: 이름이 비슷해 헷갈릴 수 있는 문항끼리 같은 값을 주면 서로의 보기로 나오지 않습니다.
+var PHOTO_DIR = '06_예시_항공기부품사진/';
+var ITEMS = [
+  { file: '01_정비격납고_Hieu.jpg', name: '격납고(Hangar)',
+    desc: '항공기를 넣어 두고 정비·점검하는 대형 건물입니다.', credit: 'Hieu' },
+  { file: '02_랜딩기어_ZZhang.jpg', name: '랜딩기어(Landing Gear)',
+    desc: '이착륙과 지상 이동 때 항공기 무게를 받치는 바퀴와 완충 장치입니다.', credit: 'Z Zhang', group: 'gear' },
+  { file: '03_랜딩기어점검_BornilAmin.jpg', name: '주 착륙장치(Main Landing Gear)',
+    desc: '항공기 무게 대부분을 받치는 뒤쪽 바퀴로, 이 기종은 동체 옆 덮개 속으로 접혀 들어갑니다.', credit: 'Bornil Amin', group: 'gear' },
+  { file: '04_제트엔진_LukaSlapnicar.jpg', name: '스피너(Spinner)',
+    desc: '엔진·프로펠러 중심의 원뿔형 덮개로, 공기 흐름을 매끄럽게 하고 허브를 보호합니다.', credit: 'Luka Slapnicar' },
+  { file: '05_엔진팬_AnselHuang.jpg', name: '팬 블레이드(Fan Blade)',
+    desc: '터보팬 엔진 맨 앞에서 많은 양의 공기를 빨아들여 추력 대부분을 만드는 날개입니다.', credit: 'Ansel Huang' },
+  { file: '06_성형엔진_EduardoBuscariolli.jpg', name: '성형 엔진(Radial Engine)',
+    desc: '실린더가 크랭크축을 중심으로 별 모양으로 둥글게 배치된 왕복 엔진입니다.', credit: 'Eduardo Buscariolli' },
+  { file: '07_조종석계기_ShaunDarwood.jpg', name: '계기판(Instrument Panel)',
+    desc: '고도계·자세계·속도계 등 비행 상태를 보여 주는 계기를 모아 둔 판입니다.', credit: 'Shaun Darwood' },
+  { file: '08_오버헤드패널_DanLohmar.jpg', name: '오버헤드 패널(Overhead Panel)',
+    desc: '조종석 천장에 있는 패널로, 여압·연료·전기 등 각 계통의 스위치가 모여 있습니다.', credit: 'Dan Lohmar' },
+  { file: '09_프로펠러_AndrewRuiz.jpg', name: '프로펠러(Propeller)',
+    desc: '엔진의 회전력을 받아 공기를 뒤로 밀어내 추력을 만드는 회전 날개입니다.', credit: 'Andrew Ruiz' },
+  { file: '10_꼬리날개_BornilAmin.jpg', name: '꼬리날개(Empennage)',
+    desc: '수직·수평 안정판과 방향타·승강타로 이루어져 항공기의 안정과 방향을 잡아 줍니다.', credit: 'Bornil Amin' }
+];
+
+// 보기로만 쓰이는 오답 이름 (사진 없음)
+var EXTRA_NAMES = [
+  '보조익(Aileron)', '플랩(Flap)', '방향타(Rudder)', '승강타(Elevator)',
+  '피토관(Pitot Tube)', '보조동력장치(APU)', '축압기(Accumulator)', '카울링(Cowling)'
+];
+
+// ===== 동작 =====
+var $ = function (id) { return document.getElementById(id); };
+var order = [], idx = 0, score = 0, wrongs = [], answered = false, current = null;
+
+function shuffle(a) {
+  a = a.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function makeChoices(item) {
+  var pool = ITEMS
+    .filter(function (o) { return o !== item && !(item.group && o.group === item.group); })
+    .map(function (o) { return o.name; })
+    .concat(EXTRA_NAMES);
+  return shuffle([item.name].concat(shuffle(pool).slice(0, 3)));
+}
+
+function show(view) {
+  ['startView', 'quizView', 'resultView'].forEach(function (v) {
+    $(v).classList.toggle('hidden', v !== view);
+  });
+}
+
+function start() {
+  order = shuffle(ITEMS);
+  idx = 0; score = 0; wrongs = [];
+  show('quizView');
+  render();
+}
+
+function render() {
+  current = order[idx];
+  answered = false;
+  $('photo').src = PHOTO_DIR + current.file;
+  $('photo').alt = (idx + 1) + '번 문제 사진';
+  $('credit').textContent = 'Photo: ' + current.credit + ' / Unsplash';
+  $('meta').textContent = (idx + 1) + ' / ' + order.length + '   ·   점수 ' + score;
+  $('bar').style.width = (idx / order.length * 100) + '%';
+  $('feedback').className = 'feedback';
+  $('nextBtn').classList.add('hidden');
+  $('nextBtn').textContent = idx === order.length - 1 ? '결과 보기 →' : '다음 문제 →';
+
+  var box = $('choices');
+  box.innerHTML = '';
+  makeChoices(current).forEach(function (name, i) {
+    var b = document.createElement('button');
+    b.className = 'choice';
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span><span></span>';
+    b.lastChild.textContent = name;
+    b.dataset.name = name;
+    b.onclick = function () { pick(b); };
+    box.appendChild(b);
+  });
+
+  var next = order[idx + 1];
+  if (next) { new Image().src = PHOTO_DIR + next.file; }
+}
+
+function pick(btn) {
+  if (answered) return;
+  answered = true;
+  var ok = btn.dataset.name === current.name;
+  var buttons = $('choices').querySelectorAll('.choice');
+  buttons.forEach(function (b) {
+    b.disabled = true;
+    if (b.dataset.name === current.name) b.classList.add('correct');
+  });
+  var fb = $('feedback');
+  if (ok) {
+    score++;
+    fb.className = 'feedback show ok';
+    fb.innerHTML = '<b>정답입니다! 👍</b>';
+    fb.appendChild(document.createTextNode(current.desc));
+  } else {
+    btn.classList.add('wrong');
+    wrongs.push(current);
+    fb.className = 'feedback show bad';
+    fb.innerHTML = '<b></b>';
+    fb.firstChild.textContent = '아쉬워요. 정답은 ' + current.name + '입니다.';
+    fb.appendChild(document.createTextNode(current.desc));
+  }
+  $('meta').textContent = (idx + 1) + ' / ' + order.length + '   ·   점수 ' + score;
+  $('nextBtn').classList.remove('hidden');
+  $('nextBtn').focus();
+}
+
+function next() {
+  idx++;
+  if (idx < order.length) { render(); } else { finish(); }
+}
+
+function finish() {
+  $('bar').style.width = '100%';
+  $('meta').textContent = '완료';
+  $('score').innerHTML = score + '<small> / ' + order.length + '</small>';
+  var r = score / order.length;
+  $('grade').textContent =
+    r === 1 ? '만점! 부품 박사네요 🏆' :
+    r >= 0.8 ? '아주 잘했어요! 틀린 부품만 다시 확인해 봐요.' :
+    r >= 0.5 ? '좋아요! 아래 부품을 한 번 더 살펴봐요.' :
+               '다시 한 번 도전해 봐요. 설명을 읽으면 금방 익숙해져요.';
+  var list = $('reviewList');
+  list.innerHTML = '';
+  wrongs.forEach(function (w) {
+    var li = document.createElement('li');
+    var img = document.createElement('img');
+    img.src = PHOTO_DIR + w.file; img.alt = w.name;
+    var div = document.createElement('div');
+    var n = document.createElement('div'); n.className = 'name'; n.textContent = w.name;
+    var d = document.createElement('div'); d.textContent = w.desc;
+    div.appendChild(n); div.appendChild(d);
+    li.appendChild(img); li.appendChild(div);
+    list.appendChild(li);
+  });
+  $('review').classList.toggle('hidden', wrongs.length === 0);
+  show('resultView');
+}
+
+$('total').textContent = ITEMS.length;
+$('startBtn').onclick = start;
+$('nextBtn').onclick = next;
+$('retryBtn').onclick = start;
+
+document.addEventListener('keydown', function (e) {
+  if ($('quizView').classList.contains('hidden')) return;
+  if (!answered && e.key >= '1' && e.key <= '4') {
+    var b = $('choices').querySelectorAll('.choice')[Number(e.key) - 1];
+    if (b) pick(b);
+  } else if (answered && e.key === 'Enter') {
+    e.preventDefault();
+    next();
+  }
+});
+</script>
+</body>
+</html>
